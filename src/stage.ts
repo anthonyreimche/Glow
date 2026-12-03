@@ -7,23 +7,31 @@
 import { HELPERS_GLSL, INLINE_GLSL, PASS_GLSL } from "./glsl";
 import { DEFAULT_PARAMS, MAX_DRAWS } from "./model";
 import { RANGE, STAGE_ID } from "./params";
-import type { ProcessingStageContribution, StagePass } from "./safelight";
+import type { ProcessingStageContribution, StagePass, UniformDeclaration } from "./safelight";
+
+// Size and Threshold are declared on the stage too: core builds a stage's
+// preset fields from its top-level uniforms and compares each with its
+// default, and the pass keeps its own copy to read.
+function sizeUniform(): UniformDeclaration {
+  return { key: "size", glslType: "float", default: DEFAULT_PARAMS.size, range: { ...RANGE.size }, label: "size" };
+}
+
+function thresholdUniform(): UniformDeclaration {
+  return {
+    key: "threshold",
+    glslType: "float",
+    default: DEFAULT_PARAMS.threshold,
+    range: { ...RANGE.threshold },
+    label: "threshold",
+  };
+}
 
 export function glowPass(): StagePass {
   return {
     glsl: PASS_GLSL,
     helpers: HELPERS_GLSL,
     iterations: { key: "draws", max: MAX_DRAWS },
-    uniforms: [
-      { key: "size", glslType: "float", default: DEFAULT_PARAMS.size, range: { ...RANGE.size }, label: "size" },
-      {
-        key: "threshold",
-        glslType: "float",
-        default: DEFAULT_PARAMS.threshold,
-        range: { ...RANGE.threshold },
-        label: "threshold",
-      },
-    ],
+    uniforms: [sizeUniform(), thresholdUniform()],
   };
 }
 
@@ -39,6 +47,8 @@ export function glowStage(): ProcessingStageContribution {
     glsl: INLINE_GLSL,
     uniforms: [
       { key: "amount", glslType: "float", default: 0, range: { ...RANGE.amount }, label: "amount" },
+      sizeUniform(),
+      thresholdUniform(),
       { key: "draws", glslType: "float", default: 0, range: { min: 0, max: MAX_DRAWS, step: 1 } },
     ],
     passes: [glowPass()],
@@ -46,6 +56,7 @@ export function glowStage(): ProcessingStageContribution {
     // A mask's copy runs its own chain with the mask's values; its draw count
     // is zero until its Amount moves, so an untouched mask is skipped like the photo.
     mask: { maskable: true },
+    dormantWhen: { amount: 0 },
   };
 }
 

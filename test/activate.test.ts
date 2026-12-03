@@ -8,8 +8,8 @@ import { activate, deactivate } from "../src/index";
 import { DEFAULT_PARAMS } from "../src/model";
 import { GlowPanel } from "../src/Panel";
 import { KEY, STAGE_ID, deriveAll } from "../src/params";
-import type { DevelopStoreState, PanelContribution, ProcessingStageContribution, SafelightAPI } from "../src/safelight";
-import { fakeStore } from "./support/fake-store";
+import type { PanelContribution, ProcessingStageContribution, SafelightAPI } from "../src/safelight";
+import { type DevelopSlice, fakeStore } from "./support/fake-store";
 
 interface Registered {
   stages: ProcessingStageContribution[];
@@ -21,7 +21,7 @@ interface Registered {
 
 function fakeApi() {
   const registered: Registered = { stages: [], panels: [], unregisteredStages: [], patches: [], commits: [] };
-  const develop = fakeStore<DevelopStoreState>({
+  const develop = fakeStore<DevelopSlice>({
     photoId: null,
     paramBag: {},
     setDynParams: (patch) => {

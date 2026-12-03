@@ -1,12 +1,11 @@
-// The Develop panel: Amount, Size and Threshold, then a one-line hint — core
-// sliders only. Sliders write the bag live and commit on release with their
-// own label.
+// The Develop panel: Amount, Size and Threshold — core sliders only, each
+// explained in its tooltip. Sliders write the bag live and commit on release
+// with their own label.
 //
 // It edits whatever useParamScope hands it: the photo's bag in the dock, a
 // mask's in the Masking panel's Adjust tab. Nothing here measures the photo,
 // so a mask's panel has every slider.
 
-import type { CSSProperties } from "react";
 import { DEFAULT_PARAMS, type Params } from "./model";
 import { RANGE, deriveAll, readParams } from "./params";
 import { api, h } from "./runtime";
@@ -19,6 +18,7 @@ export interface SliderSpec {
   read(p: Params): number;
   write(p: Params, value: number): Params;
   commitLabel: string;
+  tip: string;
 }
 
 export const SLIDERS: readonly SliderSpec[] = [
@@ -28,6 +28,7 @@ export const SLIDERS: readonly SliderSpec[] = [
     read: (p) => p.amount,
     write: (p, amount) => ({ ...p, amount }),
     commitLabel: "amount",
+    tip: "How much light spills from the bright areas",
   },
   {
     label: "Size",
@@ -35,6 +36,7 @@ export const SLIDERS: readonly SliderSpec[] = [
     read: (p) => p.size,
     write: (p, size) => ({ ...p, size }),
     commitLabel: "size",
+    tip: "How far the glow reaches",
   },
   {
     label: "Threshold",
@@ -42,17 +44,15 @@ export const SLIDERS: readonly SliderSpec[] = [
     read: (p) => p.threshold,
     write: (p, threshold) => ({ ...p, threshold }),
     commitLabel: "threshold",
+    tip: "Pixels brighter than this glow. At 0 the whole photo softens.",
   },
 ];
 
-export const HINT =
-  "Pixels brighter than Threshold glow; Size is how far the glow reaches. Threshold 0 softens the whole photo.";
-
-const COLUMN: CSSProperties = { display: "flex", flexDirection: "column", gap: 1 };
+const snap = (v: number, step: number) => Number((Math.round(v / step) * step).toFixed(6));
 
 export function GlowPanel() {
   const { Slider } = api().components;
-  const { Stack, tokens } = api().ui;
+  const { Stack } = api().ui;
   const scope = api().develop.useParamScope();
   const p = readParams(scope.getParams());
 
@@ -64,7 +64,8 @@ export function GlowPanel() {
     h(Slider, {
       key: spec.label,
       label: spec.label,
-      value: spec.read(p),
+      title: spec.tip,
+      value: snap(spec.read(p), spec.step),
       min: spec.min,
       max: spec.max,
       step: spec.step,
@@ -73,12 +74,7 @@ export function GlowPanel() {
       onCommit: () => commit(spec.commitLabel),
     });
 
-  const hintStyle: CSSProperties = { margin: 0, fontSize: 10, lineHeight: 1.4, color: tokens.textMuted };
-
-  return h(
-    Stack,
-    { gap: 6, style: { padding: "6px 8px 8px" } },
-    h("div", { key: "controls", style: COLUMN }, ...SLIDERS.map(slider)),
-    h("p", { key: "hint", style: hintStyle }, HINT),
-  );
+  // The dock's core panels inset 12 px; a mask's section card insets for us.
+  const inset = scope.maskId === null ? { padding: 12 } : undefined;
+  return h(Stack, { gap: 2, style: inset }, ...SLIDERS.map(slider));
 }

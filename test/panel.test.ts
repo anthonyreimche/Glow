@@ -5,11 +5,11 @@
 
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PARAMS } from "../src/model";
-import { GlowPanel, HINT, SLIDERS } from "../src/Panel";
+import { GlowPanel, SLIDERS } from "../src/Panel";
 import { KEY, deriveAll, readParams } from "../src/params";
 import { initRuntime } from "../src/runtime";
-import type { DevelopStoreState, ParamScope, SafelightAPI, SliderProps } from "../src/safelight";
-import { fakeStore } from "./support/fake-store";
+import type { ParamScope, SafelightAPI, SliderProps } from "../src/safelight";
+import { type DevelopSlice, fakeStore } from "./support/fake-store";
 
 describe("slider table", () => {
   it("lists Amount, Size and Threshold on their ranges with their defaults", () => {
@@ -23,10 +23,12 @@ describe("slider table", () => {
     expect(SLIDERS[2].write(DEFAULT_PARAMS, 15)).toEqual({ ...DEFAULT_PARAMS, threshold: 15 });
   });
 
-  it("explains the controls in one line", () => {
-    expect(HINT).toBe(
-      "Pixels brighter than Threshold glow; Size is how far the glow reaches. Threshold 0 softens the whole photo.",
-    );
+  it("explains each control in its tooltip", () => {
+    expect(SLIDERS.map((s) => [s.label, s.tip])).toEqual([
+      ["Amount", "How much light spills from the bright areas"],
+      ["Size", "How far the glow reaches"],
+      ["Threshold", "Pixels brighter than this glow. At 0 the whole photo softens."],
+    ]);
   });
 });
 
@@ -50,7 +52,7 @@ function sliderProps(node: unknown): SliderProps[] {
  *  given; `sliders()` renders it again and hands back each Slider's props. */
 function panelRig(photoBag: Record<string, unknown> = {}, maskBag?: Record<string, unknown>) {
   const commits: string[] = [];
-  const photo = fakeStore<DevelopStoreState>({
+  const photo = fakeStore<DevelopSlice>({
     photoId: "p1",
     paramBag: photoBag,
     setDynParams: (patch) => photo.setState((s) => ({ paramBag: { ...s.paramBag, ...patch } })),
@@ -98,6 +100,26 @@ describe("GlowPanel in the dock", () => {
     ]);
   });
 
+  it("gives each slider its tip as its own tooltip and shows no hint text", () => {
+    const rig = panelRig();
+    const panel = GlowPanel() as unknown as Element;
+    expect(panel.type).toBe(Stack);
+    expect(panel.children.map((c) => (c as Element).type)).toEqual(SLIDERS.map(() => Slider));
+    expect(rig.sliders().map((s) => [s.label, s.title])).toEqual(SLIDERS.map((s) => [s.label, s.tip]));
+  });
+
+  it("insets its rows 12 px like the core panels beside it", () => {
+    panelRig();
+    const panel = GlowPanel() as unknown as Element;
+    expect(panel.props.style).toEqual({ padding: 12 });
+  });
+
+  it("shows bag values snapped to each slider's step", () => {
+    const rig = panelRig({ [KEY.size]: 30.5, [KEY.amount]: 10.25 });
+    expect(rig.slider("Size").value).toBe(31);
+    expect(rig.slider("Amount").value).toBe(10);
+  });
+
   it("writes a slider to the photo's bag with its draw count and commits under its label", () => {
     const rig = panelRig();
     const amount = rig.slider("Amount");
@@ -124,6 +146,13 @@ describe("GlowPanel in a mask", () => {
     expect(rig.slider("Amount").value).toBe(60);
     expect(rig.slider("Size").value).toBe(50);
     expect(rig.slider("Threshold").value).toBe(40);
+  });
+
+  it("adds no inset of its own inside the mask's section", () => {
+    panelRig({}, {});
+    const panel = GlowPanel() as unknown as Element;
+    expect(panel.type).toBe(Stack);
+    expect(panel.props.style).toBeUndefined();
   });
 
   it("writes a slider to the mask with its draw count, leaves the photo's bag alone, and commits once", () => {

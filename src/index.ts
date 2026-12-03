@@ -8,7 +8,7 @@
 import { GlowPanel } from "./Panel";
 import { EXT_ID, allKeys, rederivePatch, resetPatch } from "./params";
 import { api, initRuntime } from "./runtime";
-import type { DevelopStoreState, SafelightAPI } from "./safelight";
+import type { DevelopState, SafelightAPI } from "./safelight";
 import { allStages } from "./stage";
 
 const PANEL_ID = `${EXT_ID}.panel`;
@@ -42,7 +42,7 @@ export function activate(host: SafelightAPI): void {
   // A bag whose draw count disagrees with its controls (a preset that carried
   // only Amount, an edit from another release) is re-derived live; the edit
   // itself is rewritten by the next commit, as any other change would be.
-  unsubscribe = host.stores.useDevelopStore.subscribe((state: DevelopStoreState, prev: DevelopStoreState) => {
+  unsubscribe = host.stores.useDevelopStore.subscribe((state: DevelopState, prev: DevelopState) => {
     if (state.paramBag === prev.paramBag) return;
     const patch = rederivePatch(state.paramBag);
     if (patch) state.setDynParams(patch);

@@ -89,7 +89,7 @@ this one (or `SAFELIGHT_CORE=<path>`) with its dev dependencies installed.
 Install from the SafeLight **Extensions** window, or load this folder via
 Developer Tools ▸ Extensions during development. A **Glow** panel appears in
 Develop (right dock). Build from source with `npm install && npm run build`
-(outputs `dist/index.js`). Needs SafeLight 3.1.0 or later.
+(outputs `dist/index.js`). Needs Safelight 3.2.9 or later.
 
 ## Licence & credits
 

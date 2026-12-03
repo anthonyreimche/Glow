@@ -105,7 +105,8 @@ var T = [
 			...e,
 			amount: t
 		}),
-		commitLabel: "amount"
+		commitLabel: "amount",
+		tip: "How much light spills from the bright areas"
 	},
 	{
 		label: "Size",
@@ -115,7 +116,8 @@ var T = [
 			...e,
 			size: t
 		}),
-		commitLabel: "size"
+		commitLabel: "size",
+		tip: "How far the glow reaches"
 	},
 	{
 		label: "Threshold",
@@ -125,44 +127,31 @@ var T = [
 			...e,
 			threshold: t
 		}),
-		commitLabel: "threshold"
+		commitLabel: "threshold",
+		tip: "Pixels brighter than this glow. At 0 the whole photo softens."
 	}
-], E = "Pixels brighter than Threshold glow; Size is how far the glow reaches. Threshold 0 softens the whole photo.", D = {
-	display: "flex",
-	flexDirection: "column",
-	gap: 1
-};
-function O() {
-	let { Slider: e } = C().components, { Stack: t, tokens: n } = C().ui, r = C().develop.useParamScope(), i = g(r.getParams()), o = () => g(r.getParams()), s = (e) => r.setParams(_(e)), c = (e) => r.commit(`Glow ${e}`), l = (t) => w(e, {
+], E = (e, t) => Number((Math.round(e / t) * t).toFixed(6));
+function D() {
+	let { Slider: e } = C().components, { Stack: t } = C().ui, n = C().develop.useParamScope(), r = g(n.getParams()), i = () => g(n.getParams()), o = (e) => n.setParams(_(e)), s = (e) => n.commit(`Glow ${e}`);
+	return w(t, {
+		gap: 2,
+		style: n.maskId === null ? { padding: 12 } : void 0
+	}, ...T.map((t) => w(e, {
 		key: t.label,
 		label: t.label,
-		value: t.read(i),
+		title: t.tip,
+		value: E(t.read(r), t.step),
 		min: t.min,
 		max: t.max,
 		step: t.step,
 		defaultValue: t.read(a),
-		onChange: (e) => s(t.write(o(), e)),
-		onCommit: () => c(t.commitLabel)
-	}), u = {
-		margin: 0,
-		fontSize: 10,
-		lineHeight: 1.4,
-		color: n.textMuted
-	};
-	return w(t, {
-		gap: 6,
-		style: { padding: "6px 8px 8px" }
-	}, w("div", {
-		key: "controls",
-		style: D
-	}, ...T.map(l)), w("p", {
-		key: "hint",
-		style: u
-	}, E));
+		onChange: (e) => o(t.write(i(), e)),
+		onCommit: () => s(t.commitLabel)
+	})));
 }
 //#endregion
 //#region src/glsl.ts
-function k(e) {
+function O(e) {
 	let t = e.toPrecision(10);
 	if (/e/i.test(t)) {
 		let [e, n] = t.split(/e/i);
@@ -170,19 +159,19 @@ function k(e) {
 	}
 	return t.includes(".") ? t : `${t}.0`;
 }
-var A = k, j = `
-float glowB3(int d) { d = d < 0 ? -d : d; return d == 0 ? ${A(e[2])} : (d == 1 ? ${A(e[1])} : ${A(e[0])}); }
+var k = O, A = `
+float glowB3(int d) { d = d < 0 ? -d : d; return d == 0 ? ${k(e[2])} : (d == 1 ? ${k(e[1])} : ${k(e[0])}); }
 float glowLinear(float v) { return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4); }
 vec3 glowLight(vec3 p) {
   float Y = luma(p);
   float T = glowLinear(threshold * 0.01);
-  return p * (max(Y - T, 0.0) / max(Y, ${A(i)}));
+  return p * (max(Y - T, 0.0) / max(Y, ${k(i)}));
 }
 vec3 glowLevel(vec2 uv) { vec3 p = readPrev(uv); return uPassIndex == 0 ? glowLight(p) : p; }
-`, M = `
+`, j = `
 {
   float longEdge = max(1.0 / uTexel.x, 1.0 / uTexel.y);
-  float sigma = size * ${A(t)} * longEdge;
+  float sigma = size * ${k(t)} * longEdge;
   float passCount = float(uPassCount);
   float passIndex = float(uPassIndex);
   float s = sigma * inversesqrt((exp2(2.0 * passCount) - 1.0) / 3.0) * exp2(passIndex);
@@ -194,84 +183,96 @@ vec3 glowLevel(vec2 uv) { vec3 p = readPrev(uv); return uPassIndex == 0 ? glowLi
   }
   c = sum;
 }
-`, N = `
+`, M = `
 {
   if (amount > 0.0 && draws > 0.5) {
-    lin += amount * ${A(r)} * max(stageResult, 0.0);
+    lin += amount * ${k(r)} * max(stageResult, 0.0);
   }
 }
 `;
 //#endregion
 //#region src/stage.ts
+function N() {
+	return {
+		key: "size",
+		glslType: "float",
+		default: a.size,
+		range: { ...p.size },
+		label: "size"
+	};
+}
 function P() {
 	return {
-		glsl: M,
-		helpers: j,
+		key: "threshold",
+		glslType: "float",
+		default: a.threshold,
+		range: { ...p.threshold },
+		label: "threshold"
+	};
+}
+function F() {
+	return {
+		glsl: j,
+		helpers: A,
 		iterations: {
 			key: "draws",
 			max: 10
 		},
-		uniforms: [{
-			key: "size",
-			glslType: "float",
-			default: a.size,
-			range: { ...p.size },
-			label: "size"
-		}, {
-			key: "threshold",
-			glslType: "float",
-			default: a.threshold,
-			range: { ...p.threshold },
-			label: "threshold"
-		}]
+		uniforms: [N(), P()]
 	};
 }
-function F() {
+function I() {
 	return {
 		id: u,
 		name: "Glow",
 		phase: "scene-linear",
 		priority: 70,
 		reads: "current",
-		glsl: N,
-		uniforms: [{
-			key: "amount",
-			glslType: "float",
-			default: 0,
-			range: { ...p.amount },
-			label: "amount"
-		}, {
-			key: "draws",
-			glslType: "float",
-			default: 0,
-			range: {
-				min: 0,
-				max: 10,
-				step: 1
+		glsl: M,
+		uniforms: [
+			{
+				key: "amount",
+				glslType: "float",
+				default: 0,
+				range: { ...p.amount },
+				label: "amount"
+			},
+			N(),
+			P(),
+			{
+				key: "draws",
+				glslType: "float",
+				default: 0,
+				range: {
+					min: 0,
+					max: 10,
+					step: 1
+				}
 			}
-		}],
-		passes: [P()],
+		],
+		passes: [F()],
 		presetScope: "global",
-		mask: { maskable: !0 }
+		mask: { maskable: !0 },
+		dormantWhen: { amount: 0 }
 	};
 }
-function I() {
-	return [F()];
+function L() {
+	return [I()];
 }
 //#endregion
 //#region src/index.ts
-var L = `${l}.panel`, R = null;
-function z() {
+var R = `${l}.panel`, z = null;
+function B() {
 	let e = C().stores.useDevelopStore.getState();
 	e.setDynParams(v()), e.commitEdit("Glow reset");
 }
-function B(e) {
+function V(e) {
 	S(e);
-	for (let t of I()) e.registerProcessingStage(t);
+	for (let t of L()) e.registerProcessingStage(t);
 	e.registerPanel({
-		id: L,
+		id: R,
 		title: "Glow",
-		component: O,
+		component: D,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
@@ -279,25 +280,25 @@ function B(e) {
 			width: 268
 		},
 		modules: ["develop"],
-		onReset: z,
+		onReset: B,
 		mask: {
-			component: O,
+			component: D,
 			owns: m()
 		}
-	}), R = e.stores.useDevelopStore.subscribe((e, t) => {
+	}), z = e.stores.useDevelopStore.subscribe((e, t) => {
 		if (e.paramBag === t.paramBag) return;
 		let n = b(e.paramBag);
 		n && e.setDynParams(n);
 	});
 }
-function V() {
-	R?.(), R = null;
+function H() {
+	z?.(), z = null;
 	try {
 		let e = C();
-		for (let t of I()) e.unregisterProcessingStage(t.id);
+		for (let t of L()) e.unregisterProcessingStage(t.id);
 	} catch {}
 }
 //#endregion
-export { B as activate, V as deactivate };
+export { V as activate, H as deactivate };
 
 //# sourceMappingURL=index.js.map

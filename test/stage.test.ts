@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { HELPERS_GLSL, INLINE_GLSL, PASS_GLSL, glslLiteral } from "../src/glsl";
 import { B3, DEFAULT_PARAMS, EPSILON, GAIN, MAX_DRAWS, SIZE_FRACTION } from "../src/model";
-import { KEY, STAGE_ID } from "../src/params";
+import { type Bag, KEY, STAGE_ID, allKeys, deriveAll, resetPatch } from "../src/params";
 import { allStages, glowPass, glowStage } from "../src/stage";
 import { fetchBudget, inlineFetches } from "./support/fetch-budget";
 
@@ -34,6 +34,7 @@ describe("glowStage", () => {
     expect(stage.reads).toBe("current");
     expect(stage.presetScope).toBe("global");
     expect(stage.mask).toEqual({ maskable: true });
+    expect(stage.dormantWhen).toEqual({ amount: 0 });
     expect(allStages().map((s) => s.id)).toEqual([STAGE_ID]);
   });
 
@@ -42,16 +43,20 @@ describe("glowStage", () => {
     expect(stage.passes?.[0].iterations).toEqual({ key: "draws", max: MAX_DRAWS });
   });
 
-  it("declares Amount and the draw count inline, Size and Threshold on the pass, idle at rest", () => {
+  it("declares every control and the draw count inline, Size and Threshold on the pass too, idle at rest", () => {
     expect(stage.uniforms.map((u) => [u.key, u.glslType, u.default])).toEqual([
       ["amount", "float", 0],
+      ["size", "float", DEFAULT_PARAMS.size],
+      ["threshold", "float", DEFAULT_PARAMS.threshold],
       ["draws", "float", 0],
     ]);
     expect((pass.uniforms ?? []).map((u) => [u.key, u.glslType, u.default])).toEqual([
       ["size", "float", DEFAULT_PARAMS.size],
       ["threshold", "float", DEFAULT_PARAMS.threshold],
     ]);
-    const byKey = Object.fromEntries([...stage.uniforms, ...(pass.uniforms ?? [])].map((u) => [u.key, u]));
+    const passByKey = Object.fromEntries((pass.uniforms ?? []).map((u) => [u.key, u]));
+    for (const u of stage.uniforms.filter((d) => d.key in passByKey)) expect(passByKey[u.key]).toEqual(u);
+    const byKey = Object.fromEntries(stage.uniforms.map((u) => [u.key, u]));
     expect(byKey.amount.range).toEqual({ min: 0, max: 100, step: 1 });
     expect(byKey.draws.range).toEqual({ min: 0, max: MAX_DRAWS, step: 1 });
     expect(byKey.size.range).toEqual({ min: 0, max: 100, step: 1 });
@@ -60,6 +65,41 @@ describe("glowStage", () => {
     expect(byKey.size.label).toBe("size");
     expect(byKey.threshold.label).toBe("threshold");
     expect(Object.values(KEY).map((k) => k.slice(STAGE_ID.length + 1))).toEqual(["amount", "size", "threshold", "draws"]);
+  });
+
+  // Core's Save Preset row (collectPresetStages): the stage's top-level
+  // uniforms count as changed when they differ from their defaults, its
+  // dataKeys whenever they are present at all, and a preset carries every one
+  // of those keys the bag holds.
+  const qualify = (k: string) => (k.startsWith(`${STAGE_ID}.`) ? k : `${STAGE_ID}.${k}`);
+  const presetRow = (bag: Bag) => {
+    const keys = [...stage.uniforms.map((u) => qualify(u.key)), ...(stage.dataKeys ?? []).map(qualify)];
+    const changed =
+      stage.uniforms.some((u) => {
+        const v = bag[qualify(u.key)];
+        return v !== undefined && JSON.stringify(v) !== JSON.stringify(u.default);
+      }) || (stage.dataKeys ?? []).some((k) => bag[qualify(k)] !== undefined);
+    const carried = Object.fromEntries(keys.filter((k) => k in bag).map((k) => [k, bag[k]]));
+    return { keys, changed, carried };
+  };
+
+  it("puts every control key in a saved preset", () => {
+    expect([...presetRow({}).keys].sort()).toEqual([...allKeys()].sort());
+    const bag = deriveAll({ amount: 50, size: DEFAULT_PARAMS.size, threshold: DEFAULT_PARAMS.threshold });
+    expect(presetRow(bag).changed).toBe(true);
+    expect(presetRow(bag).carried).toEqual(bag);
+  });
+
+  it("reads as unchanged in Save Preset after a reset, so a preset saved for something else leaves Glow out", () => {
+    const touched = { ...deriveAll({ amount: 50, size: 60, threshold: 20 }) };
+    const reset = { ...touched, ...resetPatch() };
+    expect(presetRow(reset).changed).toBe(false);
+    expect(presetRow({}).changed).toBe(false);
+  });
+
+  it("reads as changed when only Size or Threshold has moved", () => {
+    expect(presetRow(deriveAll({ ...DEFAULT_PARAMS, size: 60 })).changed).toBe(true);
+    expect(presetRow(deriveAll({ ...DEFAULT_PARAMS, threshold: 20 })).changed).toBe(true);
   });
 
   it("formats the GLSL from the model's constants", () => {
