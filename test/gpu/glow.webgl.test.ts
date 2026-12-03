@@ -6,8 +6,8 @@
 //    driver, with the host's uniform and helper namespacing and the split
 //    draw a reads-current stage gets;
 //  • Amount 0 is a bit-exact no-op through the host's gate, also with Size
-//    and Threshold set (the bag then derives no draws and the stage is idle);
-//  • the bag-driven draw count runs the cascade on half-float targets, with
+//    and Threshold set (the stage then works out no draws and is idle);
+//  • the derived draw count runs the cascade on half-float targets, with
 //    bilinear taps at the sub-texel steps a 256-px frame gets, and matches
 //    the CPU model for several parameter sets;
 //  • a 96×64 frame matches the model at its own anchoring;
@@ -20,8 +20,9 @@
 
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PARAMS, applyGlow, type Image, type Params } from "@glow/model";
-import { deriveAll } from "@glow/params";
+import { bagPatch } from "@glow/params";
 import { allStages } from "@glow/stage";
+import { derivedUniformEntries } from "@/rendering/stage-derived-uniforms";
 import { fill, type Rgb } from "@glow-test/support/scenes";
 import { defaultMaskAdjustments, type Mask } from "@/catalog/types";
 import {
@@ -32,6 +33,13 @@ import {
   identityParams,
   withRenderer,
 } from "@/rendering/webgl/webgl.test-support";
+
+/** A frame's bag as the app makes it: the edit's keys, and the draw counts
+ *  the stage works out for the photo and each mask copy. */
+function frameBag(p: Params, masks: Mask[] = []): Record<string, unknown> {
+  const bag = bagPatch(p);
+  return { ...bag, ...derivedUniformEntries(allStages(), masks, bag) };
+}
 
 // ── Scenes ───────────────────────────────────────────────────────────────────
 
@@ -207,9 +215,9 @@ describe("Glow stage on the real renderer", () => {
       r.setParams(identityParams(CURRENT));
       r.setContributedParams({});
       const empty = r.captureFloatFrame();
-      r.setContributedParams(deriveAll(DEFAULT_PARAMS));
+      r.setContributedParams(frameBag(DEFAULT_PARAMS));
       const off = r.captureFloatFrame();
-      r.setContributedParams(deriveAll({ amount: 0, size: 90, threshold: 10 }));
+      r.setContributedParams(frameBag({ amount: 0, size: 90, threshold: 10 }));
       const options = r.captureFloatFrame();
       return { empty, off, options };
     });
@@ -222,13 +230,13 @@ describe("Glow stage on the real renderer", () => {
     withRenderer({ stages: [...builtinStages(), ...allStages()], pipeline: LINEAR_PROBE_PIPELINE }, (renderer) => {
       renderer.setImage(SCENE_IMAGE);
       renderer.setParams(identityParams(CURRENT));
-      renderer.setContributedParams(deriveAll(DEFAULT_PARAMS));
+      renderer.setContributedParams(frameBag(DEFAULT_PARAMS));
       const off = renderer.captureFloatFrame();
       expect(off).not.toBeNull();
       expect(off!.width).toBe(W);
       expect(off!.height).toBe(H);
       for (const [name, p] of CASES) {
-        renderer.setContributedParams(deriveAll(p));
+        renderer.setContributedParams(frameBag(p));
         const t0 = performance.now();
         const on = renderer.captureFloatFrame();
         const ms = performance.now() - t0;
@@ -246,9 +254,9 @@ describe("Glow stage on the real renderer", () => {
     const frames = withRenderer({ stages: [...builtinStages(), ...allStages()], pipeline: LINEAR_PROBE_PIPELINE }, (renderer) => {
       renderer.setImage(image);
       renderer.setParams(identityParams(CURRENT));
-      renderer.setContributedParams(deriveAll(DEFAULT_PARAMS));
+      renderer.setContributedParams(frameBag(DEFAULT_PARAMS));
       const off = renderer.captureFloatFrame();
-      renderer.setContributedParams(deriveAll(HIGHLIGHTS));
+      renderer.setContributedParams(frameBag(HIGHLIGHTS));
       const on = renderer.captureFloatFrame();
       return { off, on };
     });
@@ -268,9 +276,9 @@ describe("Glow stage on the real renderer", () => {
     const frames = withRenderer({ stages: [...builtinStages(), ...allStages()], pipeline: LINEAR_PROBE_PIPELINE }, (renderer) => {
       renderer.setImage(toFloatImage(dim));
       renderer.setParams(identityParams({ ...CURRENT, exposure: 1 }));
-      renderer.setContributedParams(deriveAll(DEFAULT_PARAMS));
+      renderer.setContributedParams(frameBag(DEFAULT_PARAMS));
       const off = renderer.captureFloatFrame();
-      renderer.setContributedParams(deriveAll(p));
+      renderer.setContributedParams(frameBag(p));
       const on = renderer.captureFloatFrame();
       return { off, on };
     });
@@ -294,14 +302,15 @@ describe("Glow stage on the real renderer", () => {
       opacity: 100,
       adj: defaultMaskAdjustments(),
       panels: ["glow.panel"],
-      bag: deriveAll(params),
+      bag: bagPatch(params),
       components: [RIGHT_HALF],
     };
     withRenderer({ stages: [...builtinStages(), ...allStages()], pipeline: LINEAR_PROBE_PIPELINE }, (renderer) => {
       renderer.setImage(SCENE_IMAGE);
-      renderer.setContributedParams(deriveAll(DEFAULT_PARAMS));
+      renderer.setContributedParams(frameBag(DEFAULT_PARAMS));
       renderer.setParams(identityParams(CURRENT));
       const off = renderer.captureFloatFrame();
+      renderer.setContributedParams(frameBag(DEFAULT_PARAMS, [mask]));
       renderer.setParams(identityParams({ ...CURRENT, masks: [mask] }));
       const on = renderer.captureFloatFrame();
       expect(off).not.toBeNull();

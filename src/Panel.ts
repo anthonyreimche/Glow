@@ -7,7 +7,7 @@
 // so a mask's panel has every slider.
 
 import { DEFAULT_PARAMS, type Params } from "./model";
-import { RANGE, deriveAll, readParams } from "./params";
+import { RANGE, bagPatch, readParams } from "./params";
 import { api, h } from "./runtime";
 
 export interface SliderSpec {
@@ -57,7 +57,7 @@ export function GlowPanel() {
   const p = readParams(scope.getParams());
 
   const live = (): Params => readParams(scope.getParams());
-  const apply = (next: Params) => scope.setParams(deriveAll(next));
+  const apply = (next: Params) => scope.setParams(bagPatch(next));
   const commit = (what: string) => scope.commit(`Glow ${what}`);
 
   const slider = (spec: SliderSpec) =>

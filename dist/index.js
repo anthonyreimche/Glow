@@ -27,9 +27,8 @@ function c(e) {
 var l = "glow", u = `${l}.glow`, d = [
 	"amount",
 	"size",
-	"threshold",
-	"draws"
-], f = Object.fromEntries(d.map((e) => [e, `${u}.${e}`])), p = {
+	"threshold"
+], f = Object.fromEntries(d.map((e) => [e, `${u}.${e}`])), p = "draws", m = {
 	amount: {
 		min: 0,
 		max: 100,
@@ -46,60 +45,55 @@ var l = "glow", u = `${l}.glow`, d = [
 		step: 1
 	}
 };
-function m() {
+function h() {
 	return d.map((e) => f[e]);
 }
-function h(e, t, n, r) {
-	let i = e[t];
-	return typeof i != "number" || !Number.isFinite(i) ? r : i < n.min ? n.min : i > n.max ? n.max : i;
-}
-function g(e) {
-	return {
-		amount: h(e, f.amount, p.amount, a.amount),
-		size: h(e, f.size, p.size, a.size),
-		threshold: h(e, f.threshold, p.threshold, a.threshold)
-	};
+function g(e, t, n) {
+	return typeof e != "number" || !Number.isFinite(e) ? n : e < t.min ? t.min : e > t.max ? t.max : e;
 }
 function _(e) {
 	return {
-		[f.amount]: e.amount,
-		[f.size]: e.size,
-		[f.threshold]: e.threshold,
-		[f.draws]: c(e) ? s(e.size) : 0
+		amount: g(e("amount"), m.amount, a.amount),
+		size: g(e("size"), m.size, a.size),
+		threshold: g(e("threshold"), m.threshold, a.threshold)
 	};
 }
-function v() {
-	return _(a);
+function v(e) {
+	return _((t) => e[f[t]]);
 }
-var y = [
-	f.amount,
-	f.size,
-	f.threshold
-];
+function y(e) {
+	let t = _((t) => e[t]);
+	return c(t) ? s(t.size) : 0;
+}
 function b(e) {
-	if (!y.some((t) => t in e)) return null;
-	let t = _(g(e)), n = e[f.draws];
-	return (typeof n == "number" && Number.isFinite(n) ? n : 0) === t[f.draws] ? null : t;
+	return {
+		[f.amount]: e.amount,
+		[f.size]: e.size,
+		[f.threshold]: e.threshold
+	};
+}
+function x() {
+	return b(a);
 }
 //#endregion
 //#region src/runtime.ts
-var x = null;
-function S(e) {
-	x = e;
+var S = null;
+function C(e) {
+	S = e;
 }
-function C() {
-	if (!x) throw Error("[glow] api() called before activate()");
-	return x;
+function w() {
+	if (!S) throw Error("[glow] api() called before activate()");
+	return S;
 }
-function w(e, t, ...n) {
-	return C().react.createElement(e, t, ...n);
+function T(e, t, ...n) {
+	return w().react.createElement(e, t, ...n);
 }
 //#endregion
 //#region src/Panel.ts
-var T = [
+var E = [
 	{
 		label: "Amount",
-		...p.amount,
+		...m.amount,
 		read: (e) => e.amount,
 		write: (e, t) => ({
 			...e,
@@ -110,7 +104,7 @@ var T = [
 	},
 	{
 		label: "Size",
-		...p.size,
+		...m.size,
 		read: (e) => e.size,
 		write: (e, t) => ({
 			...e,
@@ -121,7 +115,7 @@ var T = [
 	},
 	{
 		label: "Threshold",
-		...p.threshold,
+		...m.threshold,
 		read: (e) => e.threshold,
 		write: (e, t) => ({
 			...e,
@@ -130,17 +124,17 @@ var T = [
 		commitLabel: "threshold",
 		tip: "Pixels brighter than this glow. At 0 the whole photo softens."
 	}
-], E = (e, t) => Number((Math.round(e / t) * t).toFixed(6));
-function D() {
-	let { Slider: e } = C().components, { Stack: t } = C().ui, n = C().develop.useParamScope(), r = g(n.getParams()), i = () => g(n.getParams()), o = (e) => n.setParams(_(e)), s = (e) => n.commit(`Glow ${e}`);
-	return w(t, {
+], D = (e, t) => Number((Math.round(e / t) * t).toFixed(6));
+function O() {
+	let { Slider: e } = w().components, { Stack: t } = w().ui, n = w().develop.useParamScope(), r = v(n.getParams()), i = () => v(n.getParams()), o = (e) => n.setParams(b(e)), s = (e) => n.commit(`Glow ${e}`);
+	return T(t, {
 		gap: 2,
 		style: n.maskId === null ? { padding: 12 } : void 0
-	}, ...T.map((t) => w(e, {
+	}, ...E.map((t) => T(e, {
 		key: t.label,
 		label: t.label,
 		title: t.tip,
-		value: E(t.read(r), t.step),
+		value: D(t.read(r), t.step),
 		min: t.min,
 		max: t.max,
 		step: t.step,
@@ -151,7 +145,7 @@ function D() {
 }
 //#endregion
 //#region src/glsl.ts
-function O(e) {
+function k(e) {
 	let t = e.toPrecision(10);
 	if (/e/i.test(t)) {
 		let [e, n] = t.split(/e/i);
@@ -159,19 +153,19 @@ function O(e) {
 	}
 	return t.includes(".") ? t : `${t}.0`;
 }
-var k = O, A = `
-float glowB3(int d) { d = d < 0 ? -d : d; return d == 0 ? ${k(e[2])} : (d == 1 ? ${k(e[1])} : ${k(e[0])}); }
+var A = k, j = `
+float glowB3(int d) { d = d < 0 ? -d : d; return d == 0 ? ${A(e[2])} : (d == 1 ? ${A(e[1])} : ${A(e[0])}); }
 float glowLinear(float v) { return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4); }
 vec3 glowLight(vec3 p) {
   float Y = luma(p);
   float T = glowLinear(threshold * 0.01);
-  return p * (max(Y - T, 0.0) / max(Y, ${k(i)}));
+  return p * (max(Y - T, 0.0) / max(Y, ${A(i)}));
 }
 vec3 glowLevel(vec2 uv) { vec3 p = readPrev(uv); return uPassIndex == 0 ? glowLight(p) : p; }
-`, j = `
+`, M = `
 {
   float longEdge = max(1.0 / uTexel.x, 1.0 / uTexel.y);
-  float sigma = size * ${k(t)} * longEdge;
+  float sigma = size * ${A(t)} * longEdge;
   float passCount = float(uPassCount);
   float passIndex = float(uPassIndex);
   float s = sigma * inversesqrt((exp2(2.0 * passCount) - 1.0) / 3.0) * exp2(passIndex);
@@ -183,96 +177,93 @@ vec3 glowLevel(vec2 uv) { vec3 p = readPrev(uv); return uPassIndex == 0 ? glowLi
   }
   c = sum;
 }
-`, M = `
+`, N = `
 {
   if (amount > 0.0 && draws > 0.5) {
-    lin += amount * ${k(r)} * max(stageResult, 0.0);
+    lin += amount * ${A(r)} * max(stageResult, 0.0);
   }
 }
 `;
 //#endregion
 //#region src/stage.ts
-function N() {
+function P() {
 	return {
 		key: "size",
 		glslType: "float",
 		default: a.size,
-		range: { ...p.size },
-		label: "size"
-	};
-}
-function P() {
-	return {
-		key: "threshold",
-		glslType: "float",
-		default: a.threshold,
-		range: { ...p.threshold },
-		label: "threshold"
+		range: { ...m.size },
+		label: "Size"
 	};
 }
 function F() {
 	return {
-		glsl: j,
-		helpers: A,
-		iterations: {
-			key: "draws",
-			max: 10
-		},
-		uniforms: [N(), P()]
+		key: "threshold",
+		glslType: "float",
+		default: a.threshold,
+		range: { ...m.threshold },
+		label: "Threshold"
 	};
 }
 function I() {
+	return {
+		glsl: M,
+		helpers: j,
+		iterations: {
+			key: p,
+			max: 10
+		},
+		uniforms: [P(), F()]
+	};
+}
+function L() {
 	return {
 		id: u,
 		name: "Glow",
 		phase: "scene-linear",
 		priority: 70,
 		reads: "current",
-		glsl: M,
+		glsl: N,
 		uniforms: [
 			{
 				key: "amount",
 				glslType: "float",
 				default: 0,
-				range: { ...p.amount },
-				label: "amount"
+				range: { ...m.amount },
+				label: "Amount"
 			},
-			N(),
 			P(),
+			F(),
 			{
-				key: "draws",
+				key: p,
 				glslType: "float",
 				default: 0,
-				range: {
-					min: 0,
-					max: 10,
-					step: 1
-				}
+				derived: !0
 			}
 		],
-		passes: [F()],
+		passes: [I()],
+		deriveUniforms: (e) => ({ [p]: y(e) }),
 		presetScope: "global",
 		mask: { maskable: !0 },
 		dormantWhen: { amount: 0 }
 	};
 }
-function L() {
-	return [I()];
+function R() {
+	return [L()];
 }
 //#endregion
 //#region src/index.ts
-var R = `${l}.panel`, z = null;
+var z = `${l}.panel`;
 function B() {
-	let e = C().stores.useDevelopStore.getState();
-	e.setDynParams(v()), e.commitEdit("Glow reset");
+	let e = w().stores.useDevelopStore.getState();
+	e.setDynParams(x()), e.commitEdit("Glow reset");
 }
 function V(e) {
-	S(e);
-	for (let t of L()) e.registerProcessingStage(t);
+	C(e);
+	for (let t of R()) e.registerProcessingStage(t);
 	e.registerPanel({
-		id: R,
+		id: z,
 		title: "Glow",
-		component: D,
+		component: O,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
@@ -282,20 +273,15 @@ function V(e) {
 		modules: ["develop"],
 		onReset: B,
 		mask: {
-			component: D,
-			owns: m()
+			component: O,
+			owns: h()
 		}
-	}), z = e.stores.useDevelopStore.subscribe((e, t) => {
-		if (e.paramBag === t.paramBag) return;
-		let n = b(e.paramBag);
-		n && e.setDynParams(n);
 	});
 }
 function H() {
-	z?.(), z = null;
 	try {
-		let e = C();
-		for (let t of L()) e.unregisterProcessingStage(t.id);
+		let e = w();
+		for (let t of R()) e.unregisterProcessingStage(t.id);
 	} catch {}
 }
 //#endregion

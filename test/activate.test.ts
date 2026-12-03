@@ -1,13 +1,13 @@
 // Activation contract against a stand-in API: what activate() registers under
-// the extension id, that a bag whose draw count disagrees with its controls
-// is re-derived live, and that deactivate() tears everything down. No React
+// the extension id, that nothing rewrites a loaded bag, and that deactivate()
+// tears everything down. No React
 // render — the component is exercised in the app.
 
 import { afterEach, describe, expect, it } from "vitest";
 import { activate, deactivate } from "../src/index";
 import { DEFAULT_PARAMS } from "../src/model";
 import { GlowPanel } from "../src/Panel";
-import { KEY, STAGE_ID, deriveAll } from "../src/params";
+import { STAGE_ID, bagPatch } from "../src/params";
 import type { PanelContribution, ProcessingStageContribution, SafelightAPI } from "../src/safelight";
 import { type DevelopSlice, fakeStore } from "./support/fake-store";
 
@@ -61,33 +61,30 @@ describe("activate", () => {
     const { api, registered } = fakeApi();
     activate(api);
     expect(registered.panels[0].mask?.component).toBe(GlowPanel);
-    expect([...(registered.panels[0].mask?.owns ?? [])].sort()).toEqual(Object.keys(deriveAll(DEFAULT_PARAMS)).sort());
+    expect([...(registered.panels[0].mask?.owns ?? [])].sort()).toEqual(Object.keys(bagPatch(DEFAULT_PARAMS)).sort());
   });
 
   it("resets the photo's glow to the defaults from the dock header, in one commit", () => {
     const { api, registered, develop } = fakeApi();
     activate(api);
-    develop.setState({ paramBag: deriveAll(EDITED) });
+    develop.setState({ paramBag: bagPatch(EDITED) });
     registered.panels[0].onReset?.();
-    expect(develop.getState().paramBag).toEqual(deriveAll(DEFAULT_PARAMS));
+    expect(develop.getState().paramBag).toEqual(bagPatch(DEFAULT_PARAMS));
     expect(registered.commits).toEqual(["Glow reset"]);
   });
 
-  it("re-derives the draw count when a loaded bag disagrees with its controls", () => {
+  it("leaves a loaded bag as it is, a draw count stored by an older release included", () => {
     const { api, registered, develop } = fakeApi();
     activate(api);
-    develop.setState({ paramBag: { ...deriveAll(EDITED), [KEY.draws]: 0 } });
-    expect(registered.patches).toEqual([deriveAll(EDITED)]);
-    develop.setState({ paramBag: deriveAll(EDITED) });
-    expect(registered.patches.length).toBe(1);
+    develop.setState({ paramBag: { ...bagPatch(EDITED), [`${STAGE_ID}.draws`]: 0 } });
+    develop.setState({ paramBag: bagPatch(EDITED) });
+    expect(registered.patches).toEqual([]);
   });
 
-  it("drops the stage and stops listening on deactivate", () => {
-    const { api, registered, develop } = fakeApi();
+  it("drops the stage on deactivate", () => {
+    const { api, registered } = fakeApi();
     activate(api);
     deactivate();
     expect(registered.unregisteredStages).toEqual([STAGE_ID]);
-    develop.setState({ paramBag: { ...deriveAll(EDITED), [KEY.draws]: 0 } });
-    expect(registered.patches.length).toBe(0);
   });
 });

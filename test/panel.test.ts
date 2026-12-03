@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PARAMS } from "../src/model";
 import { GlowPanel, SLIDERS } from "../src/Panel";
-import { KEY, deriveAll, readParams } from "../src/params";
+import { KEY, bagPatch, readParams } from "../src/params";
 import { initRuntime } from "../src/runtime";
 import type { ParamScope, SafelightAPI, SliderProps } from "../src/safelight";
 import { type DevelopSlice, fakeStore } from "./support/fake-store";
@@ -120,28 +120,22 @@ describe("GlowPanel in the dock", () => {
     expect(rig.slider("Amount").value).toBe(10);
   });
 
-  it("writes a slider to the photo's bag with its draw count and commits under its label", () => {
+  it("writes a slider to the photo's bag and commits under its label", () => {
     const rig = panelRig();
     const amount = rig.slider("Amount");
     amount.onChange(35);
     amount.onCommit?.();
-    expect(rig.photo.getState().paramBag).toEqual(deriveAll({ ...DEFAULT_PARAMS, amount: 35 }));
-    expect(rig.photo.getState().paramBag[KEY.draws]).toBe(8);
+    expect(rig.photo.getState().paramBag).toEqual(bagPatch({ ...DEFAULT_PARAMS, amount: 35 }));
     expect(rig.commits).toEqual(["Glow amount"]);
   });
 
-  it("keeps the stage idle while Amount stays at zero", () => {
-    const rig = panelRig();
-    rig.slider("Size").onChange(90);
-    expect(rig.photo.getState().paramBag[KEY.draws]).toBe(0);
-  });
 });
 
 // Nothing in the panel measures or picks from the photo, so a mask's has
 // every slider the dock's has.
 describe("GlowPanel in a mask", () => {
   it("shows the mask's values, not the photo's, on every slider the dock has", () => {
-    const rig = panelRig(deriveAll({ amount: 20, size: 10, threshold: 90 }), deriveAll({ amount: 60, size: 50, threshold: 40 }));
+    const rig = panelRig(bagPatch({ amount: 20, size: 10, threshold: 90 }), bagPatch({ amount: 60, size: 50, threshold: 40 }));
     expect(rig.sliders().map((s) => s.label)).toEqual(SLIDERS.map((s) => s.label));
     expect(rig.slider("Amount").value).toBe(60);
     expect(rig.slider("Size").value).toBe(50);
@@ -155,12 +149,12 @@ describe("GlowPanel in a mask", () => {
     expect(panel.props.style).toBeUndefined();
   });
 
-  it("writes a slider to the mask with its draw count, leaves the photo's bag alone, and commits once", () => {
+  it("writes a slider to the mask, leaves the photo's bag alone, and commits once", () => {
     const rig = panelRig({}, {});
     const amount = rig.slider("Amount");
     amount.onChange(35);
     amount.onCommit?.();
-    expect(rig.mask.getState().bag).toEqual(deriveAll({ ...DEFAULT_PARAMS, amount: 35 }));
+    expect(rig.mask.getState().bag).toEqual(bagPatch({ ...DEFAULT_PARAMS, amount: 35 }));
     expect(rig.photo.getState().paramBag).toEqual({});
     expect(rig.commits).toEqual(["mask: Glow amount"]);
   });

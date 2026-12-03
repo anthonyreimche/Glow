@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { HELPERS_GLSL, INLINE_GLSL, PASS_GLSL, glslLiteral } from "../src/glsl";
 import { B3, DEFAULT_PARAMS, EPSILON, GAIN, MAX_DRAWS, SIZE_FRACTION } from "../src/model";
-import { type Bag, KEY, STAGE_ID, allKeys, deriveAll, resetPatch } from "../src/params";
+import { type Bag, KEY, STAGE_ID, allKeys, bagPatch, drawsFor, resetPatch } from "../src/params";
 import { allStages, glowPass, glowStage } from "../src/stage";
 import { fetchBudget, inlineFetches } from "./support/fetch-budget";
 
@@ -38,9 +38,17 @@ describe("glowStage", () => {
     expect(allStages().map((s) => s.id)).toEqual([STAGE_ID]);
   });
 
-  it("draws its one pass as many times as the bag's draw count, up to MAX_DRAWS", () => {
+  it("draws its one pass as many times as the draw count it works out, up to MAX_DRAWS", () => {
     expect(stage.passes?.length).toBe(1);
     expect(stage.passes?.[0].iterations).toEqual({ key: "draws", max: MAX_DRAWS });
+  });
+
+  it("works the draw count out on every frame and never stores it, so it is no edit", () => {
+    const draws = stage.uniforms.find((u) => u.key === "draws");
+    expect(draws).toEqual({ key: "draws", glslType: "float", default: 0, derived: true });
+    const values = { amount: 35, size: 60, threshold: 50 };
+    expect(stage.deriveUniforms?.(values)).toEqual({ draws: drawsFor(values) });
+    expect(stage.deriveUniforms?.({ amount: 0, size: 60, threshold: 50 })).toEqual({ draws: 0 });
   });
 
   it("declares every control and the draw count inline, Size and Threshold on the pass too, idle at rest", () => {
@@ -58,22 +66,21 @@ describe("glowStage", () => {
     for (const u of stage.uniforms.filter((d) => d.key in passByKey)) expect(passByKey[u.key]).toEqual(u);
     const byKey = Object.fromEntries(stage.uniforms.map((u) => [u.key, u]));
     expect(byKey.amount.range).toEqual({ min: 0, max: 100, step: 1 });
-    expect(byKey.draws.range).toEqual({ min: 0, max: MAX_DRAWS, step: 1 });
     expect(byKey.size.range).toEqual({ min: 0, max: 100, step: 1 });
     expect(byKey.threshold.range).toEqual({ min: 0, max: 100, step: 1 });
-    expect(byKey.amount.label).toBe("amount");
-    expect(byKey.size.label).toBe("size");
-    expect(byKey.threshold.label).toBe("threshold");
-    expect(Object.values(KEY).map((k) => k.slice(STAGE_ID.length + 1))).toEqual(["amount", "size", "threshold", "draws"]);
+    expect(byKey.amount.label).toBe("Amount");
+    expect(byKey.size.label).toBe("Size");
+    expect(byKey.threshold.label).toBe("Threshold");
+    expect(Object.values(KEY).map((k) => k.slice(STAGE_ID.length + 1))).toEqual(["amount", "size", "threshold"]);
   });
 
   // Core's Save Preset row (collectPresetStages): the stage's top-level
-  // uniforms count as changed when they differ from their defaults, its
+  // uniforms but the derived ones count as changed when they differ from their defaults, its
   // dataKeys whenever they are present at all, and a preset carries every one
   // of those keys the bag holds.
   const qualify = (k: string) => (k.startsWith(`${STAGE_ID}.`) ? k : `${STAGE_ID}.${k}`);
   const presetRow = (bag: Bag) => {
-    const keys = [...stage.uniforms.map((u) => qualify(u.key)), ...(stage.dataKeys ?? []).map(qualify)];
+    const keys = [...stage.uniforms.filter((u) => !u.derived).map((u) => qualify(u.key)), ...(stage.dataKeys ?? []).map(qualify)];
     const changed =
       stage.uniforms.some((u) => {
         const v = bag[qualify(u.key)];
@@ -85,21 +92,21 @@ describe("glowStage", () => {
 
   it("puts every control key in a saved preset", () => {
     expect([...presetRow({}).keys].sort()).toEqual([...allKeys()].sort());
-    const bag = deriveAll({ amount: 50, size: DEFAULT_PARAMS.size, threshold: DEFAULT_PARAMS.threshold });
+    const bag = bagPatch({ amount: 50, size: DEFAULT_PARAMS.size, threshold: DEFAULT_PARAMS.threshold });
     expect(presetRow(bag).changed).toBe(true);
     expect(presetRow(bag).carried).toEqual(bag);
   });
 
   it("reads as unchanged in Save Preset after a reset, so a preset saved for something else leaves Glow out", () => {
-    const touched = { ...deriveAll({ amount: 50, size: 60, threshold: 20 }) };
+    const touched = { ...bagPatch({ amount: 50, size: 60, threshold: 20 }) };
     const reset = { ...touched, ...resetPatch() };
     expect(presetRow(reset).changed).toBe(false);
     expect(presetRow({}).changed).toBe(false);
   });
 
   it("reads as changed when only Size or Threshold has moved", () => {
-    expect(presetRow(deriveAll({ ...DEFAULT_PARAMS, size: 60 })).changed).toBe(true);
-    expect(presetRow(deriveAll({ ...DEFAULT_PARAMS, threshold: 20 })).changed).toBe(true);
+    expect(presetRow(bagPatch({ ...DEFAULT_PARAMS, size: 60 })).changed).toBe(true);
+    expect(presetRow(bagPatch({ ...DEFAULT_PARAMS, threshold: 20 })).changed).toBe(true);
   });
 
   it("formats the GLSL from the model's constants", () => {

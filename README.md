@@ -47,9 +47,10 @@ presets, and the stage is a bit-exact no-op until Amount leaves zero.
 
 One stage in SafeLight's scene-linear phase on the stage/prepass framework,
 reading the image as the tools before it leave it. A single pass program is
-drawn as many times as Size needs (the draw count travels with the edit), each
-draw one 5×5 step of 26 texture reads per pixel on the previous draw's
-three channels; the inline adds the last draw to the live scene-linear pixel.
+drawn as many times as Size needs (the stage works the count out for each
+frame, so it is never part of the edit), each draw one 5×5 step of 26 texture
+reads per pixel on the previous draw's three channels; the inline adds the
+last draw to the live scene-linear pixel.
 SafeLight caches the result until Size, Threshold, the source or anything
 upstream (exposure included) changes, so dragging Amount costs nothing and a
 Size drag costs up to ten draws.
