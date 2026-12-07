@@ -255,7 +255,7 @@ function R() {
 var z = `${l}.panel`;
 function B() {
 	let e = w().stores.useDevelopStore.getState();
-	e.setDynParams(x()), e.commitEdit("Glow reset");
+	e.setDynParams(x()), e.commitEdit("Glow reset", { detail: "All settings" });
 }
 function V(e) {
 	C(e);
