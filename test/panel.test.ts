@@ -80,6 +80,7 @@ function panelRig(photoBag: Record<string, unknown> = {}, maskBag?: Record<strin
   });
   initRuntime({
     react: { createElement },
+    i18n: { useT: () => (key: string) => key },
     components: { Slider },
     ui: { Stack, tokens: { textMuted: "grey" } },
     stores: { useDevelopStore: photo },

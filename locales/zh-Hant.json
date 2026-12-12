@@ -1,0 +1,9 @@
+{
+  "Glow": "輝光",
+  "Amount": "數量",
+  "How much light spills from the bright areas": "從明亮區域溢出的光量",
+  "Size": "大小",
+  "How far the glow reaches": "輝光延伸的範圍",
+  "Threshold": "臨界值",
+  "Pixels brighter than this glow. At 0 the whole photo softens.": "亮於此值的像素會發光。為 0 時整張相片變柔和。"
+}

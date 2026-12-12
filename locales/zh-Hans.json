@@ -1,0 +1,9 @@
+{
+  "Glow": "辉光",
+  "Amount": "数量",
+  "How much light spills from the bright areas": "从明亮区域溢出的光量",
+  "Size": "大小",
+  "How far the glow reaches": "辉光延伸的范围",
+  "Threshold": "阈值",
+  "Pixels brighter than this glow. At 0 the whole photo softens.": "亮于此值的像素会发光。为 0 时整张照片变柔和。"
+}

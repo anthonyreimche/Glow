@@ -126,21 +126,21 @@ var E = [
 	}
 ], D = (e, t) => Number((Math.round(e / t) * t).toFixed(6));
 function O() {
-	let { Slider: e } = w().components, { Stack: t } = w().ui, n = w().develop.useParamScope(), r = v(n.getParams()), i = () => v(n.getParams()), o = (e) => n.setParams(b(e)), s = (e) => n.commit(`Glow ${e}`);
+	let { Slider: e } = w().components, { Stack: t } = w().ui, n = w().develop.useParamScope(), r = v(n.getParams()), i = w().i18n.useT(), o = () => v(n.getParams()), s = (e) => n.setParams(b(e)), c = (e) => n.commit(`Glow ${e}`);
 	return T(t, {
 		gap: 2,
 		style: n.maskId === null ? { padding: 12 } : void 0
 	}, ...E.map((t) => T(e, {
 		key: t.label,
-		label: t.label,
-		title: t.tip,
+		label: i(t.label),
+		title: i(t.tip),
 		value: D(t.read(r), t.step),
 		min: t.min,
 		max: t.max,
 		step: t.step,
 		defaultValue: t.read(a),
-		onChange: (e) => o(t.write(i(), e)),
-		onCommit: () => s(t.commitLabel)
+		onChange: (e) => s(t.write(o(), e)),
+		onCommit: () => c(t.commitLabel)
 	})));
 }
 //#endregion

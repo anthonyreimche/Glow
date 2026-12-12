@@ -55,16 +55,18 @@ export function GlowPanel() {
   const { Stack } = api().ui;
   const scope = api().develop.useParamScope();
   const p = readParams(scope.getParams());
+  const t = api().i18n.useT();
 
   const live = (): Params => readParams(scope.getParams());
   const apply = (next: Params) => scope.setParams(bagPatch(next));
+  // Undo's step names are stored with the edit, so they stay English.
   const commit = (what: string) => scope.commit(`Glow ${what}`);
 
   const slider = (spec: SliderSpec) =>
     h(Slider, {
       key: spec.label,
-      label: spec.label,
-      title: spec.tip,
+      label: t(spec.label),
+      title: t(spec.tip),
       value: snap(spec.read(p), spec.step),
       min: spec.min,
       max: spec.max,

@@ -30,6 +30,10 @@ highlights off instead of clipping them, and a brighter exposure glows more,
 as a real lens does. Settings persist per photo, take part in undo and
 presets, and the stage is a bit-exact no-op until Amount leaves zero.
 
+## Languages
+
+From 1.1.0, on Safelight 3.2.11 or newer, the panel follows Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. Undo's step names stay in English, because they are saved with the edit.
+
 ## The math
 
 - **Light.** With `Y` the Rec. 709 luminance of a pixel and `T` the threshold

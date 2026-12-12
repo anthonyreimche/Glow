@@ -1,0 +1,9 @@
+{
+  "Glow": "Lueur",
+  "Amount": "Quantité",
+  "How much light spills from the bright areas": "La quantité de lumière qui déborde des zones claires",
+  "Size": "Taille",
+  "How far the glow reaches": "La portée de la lueur",
+  "Threshold": "Seuil",
+  "Pixels brighter than this glow. At 0 the whole photo softens.": "Les pixels plus clairs que ce seuil rayonnent. À 0, toute la photo s'adoucit."
+}

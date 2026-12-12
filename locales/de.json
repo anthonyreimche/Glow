@@ -1,0 +1,9 @@
+{
+  "Glow": "Leuchten",
+  "Amount": "Stärke",
+  "How much light spills from the bright areas": "Wie viel Licht aus den hellen Bereichen überstrahlt",
+  "Size": "Größe",
+  "How far the glow reaches": "Wie weit das Leuchten reicht",
+  "Threshold": "Schwellenwert",
+  "Pixels brighter than this glow. At 0 the whole photo softens.": "Pixel, die heller sind als dieser Wert, leuchten. Bei 0 wird das ganze Foto weicher."
+}
